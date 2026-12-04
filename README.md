@@ -5,6 +5,12 @@
 2. **Full Q&A Brain (Gemini):** Whenever a user asks an open-ended question outside Small Talk (e.g. "Why is the sky blue?", "Tell me a story", "Help me with coding"), Dialogflow triggers its Default Fallback Intent and `server.js` seamlessly routes the question to Gemini in Santa's persona.
 3. **Cloned Santa Voice (`/api/tts`):** Speaks every reply in the exact voice of your uploaded Santa sample (`santa-sample.wav` or `santa-sample.mp3`).
 
+
+## Testing Purpose
+
+Web Link - https://santa-agent.onrender.com/
+
+
 ## Setup Steps
 1. Extract this ZIP folder.
 2. Place your Google Cloud Dialogflow key in this folder as **`service-account.json`**.
@@ -18,3 +24,7 @@
    npm start
    ```
 6. Open **http://localhost:3000** in your browser.
+
+
+
+
