@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>North Pole AI — Interactive Santa Claus Voice Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-night: #0b1622;
+      --panel-bg: rgba(18, 34, 52, 0.85);
+      --santa-red: #d62828;
+      --santa-red-dark: #9e1919;
+      --holly-green: #2a9d8f;
+      --gold: #f4a261;
+      --gold-bright: #ffd166;
+      --snow-white: #f8f9fa;
+      --text-muted: #a8b8c8;
+      --border-glass: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top, #162e47 0%, var(--bg-night) 70%);
+      color: var(--snow-white);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    
+
+    .panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    
+
+    .santa-profile { text-align: center; }
+
+    .avatar-ring {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--santa-red), var(--gold));
+      padding: 4px;
+      position: relative;
+      box-shadow: 0 0 25px rgba(214, 40, 40, 0.5);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .avatar-ring.speaking {
+      animation: santaSpeak 0.6s infinite alternate;
+      box-shadow: 0 0 35px rgba(255, 209, 102, 0.85);
+    }
+
+    @keyframes santaSpeak {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      background: #1d3557;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      user-select: none;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(42, 157, 143, 0.2);
+      border: 1px solid var(--holly-green);
+      color: #80ed99;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-top: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: #80ed99;
+      border-radius: 50%;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    h1.festive-title {
+      font-family: 'Mountains of Christmas', cursive;
+      font-size: 1.9rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.5px;
+    }
+
+    .meter-card {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .meter-bar-bg {
+      height: 10px;
+      background: #1e2d3d;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .meter-bar-fill {
+      height: 100%;
+      width: 75%;
+      background: linear-gradient(90deg, var(--santa-red), var(--gold-bright), #52b788);
+      border-radius: 99px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+
+
+    .empty-wish {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-style: italic;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .btn-secondary.active {
+      background: rgba(42, 157, 143, 0.3);
+      border-color: var(--holly-green);
+      color: #80ed99;
+    }
+
+    .chat-panel { display: flex; flex-direction: column; }
+
+    .chat-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-glass);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    .chat-header-info h2 { font-size: 1.05rem; font-weight: 700; }
+    .chat-header-info p { font-size: 0.78rem; color: var(--text-muted); }
+
+    .quick-prompts {
+      padding: 10px 24px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border-glass);
+      background: rgba(0, 0, 0, 0.1);
+    }
+
+    .chip {
+      white-space: nowrap;
+      background: rgba(214, 40, 40, 0.18);
+      border: 1px solid rgba(214, 40, 40, 0.45);
+      color: #ffccd5;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chip:hover { background: var(--santa-red); color: white; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1180px;
+      height: 90vh;
+      min-height: 640px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+    }
+
+    #elf-grievance-banner,
+    #redemption-banner {
+      flex-shrink: 0;
+    }
+
+    .sidebar {
+      padding: 26px 22px;
+      justify-content: flex-start;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .countdown-card {
+      position: relative;
+      flex-shrink: 0;
+      min-height: fit-content;
+      background: linear-gradient(145deg, rgba(214, 40, 40, 0.16), rgba(14, 27, 42, 0.92) 55%, rgba(244, 162, 97, 0.14));
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      border-radius: 18px;
+      padding: 12px 14px;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+  
+
+    @keyframes candySlide {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(30px); }
+    }
+
+    .countdown-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .countdown-title {
+      font-family: 'Mountains of Christmas', cursive;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.4px;
+      text-shadow: 0 0 12px rgba(255, 209, 102, 0.4);
+    }
+
+    .live-pill {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #ffccd5;
+      background: rgba(214, 40, 40, 0.35);
+      border: 1px solid rgba(255, 117, 143, 0.5);
+      padding: 2px 7px;
+      border-radius: 99px;
+      text-transform: uppercase;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .cd-box {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(9, 18, 29, 0.75) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px 4px 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .cd-box::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 50%;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .cd-box.sec-box {
+      border-color: rgba(255, 209, 102, 0.45);
+      background: linear-gradient(180deg, rgba(214, 40, 40, 0.28) 0%, rgba(15, 23, 36, 0.85) 100%);
+    }
+
+    .cd-num {
+      display: block;
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--snow-white);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .cd-box.sec-box .cd-num {
+      color: var(--gold-bright);
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.55);
+    }
+
+    .cd-label {
+      display: block;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .sleigh-track-wrap {
+      margin-top: 10px;
+      text-align: left;
+    }
+
+    .sleigh-track-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .sleigh-track {
+      position: relative;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 99px;
+      overflow: visible;
+    }
+
+    .sleigh-fill {
+      height: 100%;
+      width: 80%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #d62828, #f4a261, #ffd166);
+      box-shadow: 0 0 10px rgba(255, 209, 102, 0.6);
+      transition: width 0.6s ease;
+    }
+
+    .sleigh-icon {
+      position: absolute;
+      top: -8px;
+      left: 80%;
+      transform: translateX(-50%);
+      font-size: 0.95rem;
+      filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.8));
+      transition: left 0.6s ease;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-glass);
+      color: var(--snow-white);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .wishlist-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 155px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .wishlist-card h3 {
+      font-size: 0.9rem;
+      color: var(--gold-bright);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .wishlist-items {
+      list-style: none;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wishlist-items::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .wishlist-items::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+    }
+
+    .wishlist-items li {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 3px solid var(--gold-bright);
+      padding: 8px 11px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .wishlist-items li button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      line-height: 1;
+      padding: 2px 4px;
+      transition: color 0.2s;
+    }
+
+    .wishlist-items li button:hover {
+      color: var(--santa-red);
+    }
+
+    .empty-wish {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-style: italic;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .messages-container {
+      flex: 1;
+      padding: 26px 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .message {
+      max-width: 72%;
+      padding: 15px 19px;
+      border-radius: 18px;
+      font-size: 0.94rem;
+      line-height: 1.6;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .message.santa {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-glass);
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.santa .sender-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .message.santa .sender-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .replay-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: var(--gold-bright);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+
+    .replay-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .message.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--santa-red), var(--santa-red-dark));
+      color: white;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 6px 18px rgba(214, 40, 40, 0.3);
+    }
+
+    .typing-indicator {
+      display: none;
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 0.82rem;
+      color: var(--gold-bright);
+      font-style: italic;
+    }
+
+    .input-area {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-glass);
+      display: flex;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .input-area input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 13px 16px;
+      color: white;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-area input:focus { border-color: var(--gold-bright); }
+
+    .btn-mic {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-glass);
+      color: white;
+      border-radius: 14px;
+      padding: 0 14px;
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+
+    .btn-mic.listening {
+      background: var(--santa-red);
+      animation: pulse 1s infinite;
+    }
+
+    .btn-send {
+      background: linear-gradient(135deg, var(--santa-red), #b51717);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 0 22px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .btn-send:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(214, 40, 40, 0.45);
+    }
+
+    @media (max-width: 840px) {
+      .app-container { grid-template-columns: 1fr; height: auto; }
+      .chat-panel { height: 70vh; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+
+  <div class="app-container">
+    <aside class="panel sidebar">
+      <div class="santa-profile">
+        <div class="avatar-ring" id="santa-avatar-ring">
+          <div class="avatar-inner">🎅</div>
+        </div>
+        <h1 class="festive-title">Santa Claus AI</h1>
+        <div class="status-badge">
+          <span class="status-dot"></span> Cloned Santa Voice Ready
+        </div>
+      </div>
+
+      <div class="countdown-card">
+        <div class="countdown-header">
+          <div class="countdown-title" id="cd-heading">🎄 Christmas 2026</div>
+          <span class="live-pill">● Sleigh Radar</span>
+        </div>
+
+        <div class="countdown-grid">
+          <div class="cd-box">
+            <span class="cd-num" id="cd-days">--</span>
+            <span class="cd-label">Days</span>
+          </div>
+          <div class="cd-box">
+            <span class="cd-num" id="cd-hours">--</span>
+            <span class="cd-label">Hrs</span>
+          </div>
+          <div class="cd-box">
+            <span class="cd-num" id="cd-mins">--</span>
+            <span class="cd-label">Min</span>
+          </div>
+          <div class="cd-box sec-box">
+            <span class="cd-num" id="cd-secs">--</span>
+            <span class="cd-label">Sec</span>
+          </div>
+        </div>
+
+        <div class="sleigh-track-wrap">
+          <div class="sleigh-track-meta">
+            <span id="sleigh-status">🦌 Rudolph nose calibration...</span>
+            <span id="sleigh-pct" style="color:var(--gold-bright); font-weight:700;">--%</span>
+          </div>
+          <div class="sleigh-track">
+            <div class="sleigh-fill" id="sleigh-fill"></div>
+            <span class="sleigh-icon" id="sleigh-icon">🛷</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="meter-card">
+        <div class="meter-header">
+          <span>📜 Nice List Score</span>
+          <span id="nice-score-text" style="color: #80ed99;">75% Nice</span>
+        </div>
+        <div class="meter-bar-bg">
+          <div class="meter-bar-fill" id="nice-bar"></div>
+        </div>
+      </div>
+
+      <div class="wishlist-card">
+        <h3>
+          <span>🎁 Your Wish List</span>
+          <span id="wish-count">0</span>
+        </h3>
+        <ul class="wishlist-items" id="wishlist-ul">
+          <div class="empty-wish">Tell Santa what you want for Christmas to add it here!</div>
+        </ul>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn-secondary active" id="voice-toggle">🔊 Voice: On</button>
+        <button class="btn-secondary" id="confession-btn">🕯️ Confession</button>
+        <button class="btn-secondary" id="scan-face-btn">📷 Scan Face</button>
+        <button class="btn-secondary" id="redeem-btn">⚖️ Redeem</button>
+      </div>
+    </aside>
+
+    <main class="panel chat-panel">
+      <header class="chat-header">
+        <div class="chat-header-info">
+          <h2>North Pole Workshop Direct Line</h2>
+          <p id="mode-indicator">Mode: Dialogflow Small Talk + Full AI Q&A</p>
+        </div>
+        <button class="btn-secondary" style="flex:0; white-space:nowrap;" id="clear-chat">Clear Chat</button>
+      </header>
+
+      <div class="quick-prompts">
+        <button class="chip" data-prompt="Hi Santa! Who are you?">👋 Say Hi (Small Talk)</button>
+        <button class="chip" data-prompt="Why is the sky blue, Santa?">🌍 Ask Any Question</button>
+        <button class="chip" data-prompt="Add a telescope and warm wool socks to my wish list">🎁 Add to Wish List</button>
+        <button class="chip" data-prompt="Am I on the Nice List this year?">🎄 Nice List Check</button>
+      </div>
+
+      <!-- Elf Union Live Interruption Banner -->
+      <div id="elf-grievance-banner" style="display:none; margin:12px 24px 0; padding:12px 16px; border-radius:14px; background:rgba(244,162,97,0.16); border:1px solid #f4a261; align-items:center; justify-content:space-between; gap:12px; font-size:0.83rem;">
+        <div>
+          <strong style="color:#ffd166;">🧝 ELF UNION DISPATCH:</strong>
+          <span id="elf-grievance-text">Elf #402 is threatening a candy-cane walkout!</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button type="button" id="elf-bribe-btn" style="background:#2a9d8f; color:#fff; border:none; border-radius:8px; padding:5px 10px; font-size:0.75rem; font-weight:700; cursor:pointer;">☕ Bribe Cocoa (+3%)</button>
+          <button type="button" id="elf-dismiss-btn" style="background:rgba(255,255,255,0.12); color:#fff; border:none; border-radius:8px; padding:5px 8px; font-size:0.75rem; cursor:pointer;">✕</button>
+        </div>
+      </div>
+
+      <!-- Active Redemption Challenge Banner -->
+      <div id="redemption-banner" style="display:none; margin:12px 24px 0; padding:12px 16px; border-radius:14px; background:rgba(214,40,40,0.2); border:1px solid #ffd166; font-size:0.84rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="color:#ffd166;">⚖️ NAUGHTY-TO-NICE REDEMPTION TRIAL</strong>
+          <button type="button" id="cancel-redemption-btn" style="background:none; border:none; color:#a8b8c8; cursor:pointer; font-size:0.8rem;">Forfeit ✕</button>
+        </div>
+        <div id="redemption-challenge-text" style="color:#f8f9fa;"></div>
+      </div>
+
+      <div class="messages-container" id="messages"></div>
+      <div class="typing-indicator" id="typing">🎅 Santa is thinking & warming up his vocal cords...</div>
+
+      <form class="input-area" id="chat-form">
+        <button type="button" class="btn-mic" id="mic-btn" title="Speak to Santa">🎤</button>
+        <input type="text" id="user-input" placeholder="Ask Santa anything..." autocomplete="off" required />
+        <button type="submit" class="btn-send">Send ❄️</button>
+      </form>
+    </main>
+  </div>
+
+  <div id="face-modal" style="display:none; position:fixed; inset:0; z-index:50; background:rgba(5,10,18,0.82); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#122234; border:1px solid rgba(255,255,255,0.16); border-radius:20px; padding:20px; max-width:420px; width:100%; text-align:center;">
+      <h3 style="color:#ffd166; margin-bottom:10px;">📷 North Pole Naughty/Nice Scanner</h3>
+      <video id="webcam-video" autoplay playsinline style="width:100%; border-radius:12px; background:#09111a; aspect-ratio:4/3; object-fit:cover;"></video>
+      <canvas id="webcam-canvas" style="display:none;"></canvas>
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button type="button" class="btn-send" style="flex:1; padding:10px;" id="capture-scan-btn">Snap & Judge</button>
+        <button type="button" class="btn-secondary" style="flex:0 0 auto; padding:10px 14px;" id="close-scan-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    // ==========================================
+    // 1. FIREBASE FIRESTORE INITIALIZATION
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAaxvi9SWYW0s-xoXWAlCZOQe7L0S9r_DU",
+      authDomain: "ai-santa-agent.firebaseapp.com",
+      projectId: "ai-santa-agent",
+      storageBucket: "ai-santa-agent.firebasestorage.app",
+      messagingSenderId: "739634461611",
+      appId: "1:739634461611:web:2b99b2d5594d2f250c30ee"
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const db = getFirestore(firebaseApp);
+
+    // ==========================================
+    // 2. STATE & DOM REFERENCES (HYBRID LOCAL + FIRESTORE)
+    // ==========================================
+    const urlSession = new URLSearchParams(window.location.search).get('session');
+    const savedLocalSession = localStorage.getItem('santa_df_session');
+    const sharedSessionId =
+      urlSession ||
+      savedLocalSession ||
+      `santa-${crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)}`;
+
+    const state = {
+      niceScore: Number(localStorage.getItem('santa_nice_score') || 75),
+      wishlist: JSON.parse(localStorage.getItem('santa_wishlist') || '[]'),
+      voiceEnabled: true,
+      confessionMode: true,
+      confessionRequired: true,
+      activeChallenge: null,
+      turnCount: 0,
+      sessionId: sharedSessionId,
+      history: JSON.parse(localStorage.getItem('santa_chat_history') || '[]')
+    };
+
+    localStorage.setItem('santa_df_session', state.sessionId);
+
+    const sessionDocRef = doc(db, 'santaSessions', state.sessionId);
+
+    const messagesEl = document.getElementById('messages');
+    const typingEl = document.getElementById('typing');
+    const chatForm = document.getElementById('chat-form');
+    const userInput = document.getElementById('user-input');
+    const wishlistUl = document.getElementById('wishlist-ul');
+    const wishCountEl = document.getElementById('wish-count');
+    const niceBar = document.getElementById('nice-bar');
+    const niceScoreText = document.getElementById('nice-score-text');
+    const voiceToggle = document.getElementById('voice-toggle');
+    const modeIndicator = document.getElementById('mode-indicator');
+    const avatarRing = document.getElementById('santa-avatar-ring');
+    const micBtn = document.getElementById('mic-btn');
+
+    let currentAudio = null;
+
+    const CONFESSION_QUESTIONS = [
+      "🕯️ Step into the North Pole Confession Booth! What is the sneakiest thing you did this week that you hoped I wouldn't see?",
+      "🕯️ Confession Time: Did you blame someone else, skip work/study, or sneak food you weren't supposed to touch? Spill it!",
+      "🕯️ The elves already have the surveillance footage—confess one rule you broke recently before I dock your Nice Score!",
+      "🕯️ Before you ask for a single gift: what is one promise you broke or lie you told this month?"
+    ];
+
+    // ==========================================
+    // 3. FIRESTORE SYNC HELPERS (CHAT, WISHLIST, NICE SCORE)
+    // ==========================================
+    async function syncStateToFirestore() {
+      // Always persist locally first for instant reload
+      localStorage.setItem('santa_wishlist', JSON.stringify(state.wishlist));
+      localStorage.setItem('santa_nice_score', String(state.niceScore));
+      localStorage.setItem('santa_chat_history', JSON.stringify(state.history));
+
+      try {
+        await setDoc(sessionDocRef, {
+          sessionId: state.sessionId,
+          niceScore: state.niceScore,
+          wishlist: state.wishlist,
+          history: state.history,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Firestore sync error:', err.message);
+      }
+    }
+
+    async function loadStateFromFirestore() {
+      try {
+        const snap = await getDoc(sessionDocRef);
+        if (snap.exists()) {
+          const data = snap.data();
+          if (typeof data.niceScore === 'number') state.niceScore = data.niceScore;
+          if (Array.isArray(data.wishlist)) state.wishlist = data.wishlist;
+          if (Array.isArray(data.history)) state.history = data.history;
+
+          localStorage.setItem('santa_nice_score', String(state.niceScore));
+          localStorage.setItem('santa_wishlist', JSON.stringify(state.wishlist));
+          localStorage.setItem('santa_chat_history', JSON.stringify(state.history));
+          console.log('✅ Loaded from Firestore:', state.sessionId);
+        } else {
+          // Create initial Firestore doc right away so it appears in Firebase Console
+          await syncStateToFirestore();
+          console.log('🆕 Created new Firestore doc:', state.sessionId);
+        }
+      } catch (err) {
+        console.error('❌ Firestore load failed:', err);
+      }
+    }
+
+    function renderSavedHistory() {
+      messagesEl.innerHTML = '';
+      if (state.history.length === 0) {
+        const greeting = state.confessionMode
+          ? getRandomConfessionQuestion()
+          : "Ho ho ho! Welcome to the North Pole hotline! Ask me anything—I promise I'm smarter than Rudolph and only mildly bribed by chocolate chip cookies!";
+        addMessage('santa', greeting, false);
+        return;
+      }
+
+      const saved = [...state.history];
+      state.history = [];
+      saved.forEach(turn => addMessage(turn.role, turn.text, false, null, false));
+    }
+
+    // ==========================================
+    // 4. INITIALIZATION
+    // ==========================================
+    async function init() {
+      renderWishlist();
+      updateNiceMeter(0, false);
+      renderSavedHistory();
+
+      // Hydrate latest data from Firestore and update UI if cloud has updates
+      await loadStateFromFirestore();
+      renderWishlist();
+      updateNiceMeter(0, false);
+      renderSavedHistory();
+    }
+
+    function playJingleBellsMelody() {
+      if (!state.voiceEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+
+        // Jingle Bells chorus (melody + warm bass harmony)
+        const E5 = 659.25, G5 = 783.99, C5 = 523.25, D5 = 587.33, F5 = 698.46;
+        const C3 = 130.81, F3 = 174.61, G3 = 196.00;
+        const notes = [
+          [E5, C3, 0.24], [E5, 0, 0.24], [E5, C3, 0.48],
+          [E5, C3, 0.24], [E5, 0, 0.24], [E5, C3, 0.48],
+          [E5, C3, 0.24], [G5, 0, 0.24], [C5, G3, 0.34], [D5, 0, 0.16], [E5, C3, 0.85],
+          [F5, F3, 0.24], [F5, 0, 0.24], [F5, F3, 0.34], [F5, 0, 0.16],
+          [F5, C3, 0.24], [E5, 0, 0.24], [E5, C3, 0.24], [E5, 0, 0.15], [E5, 0, 0.15],
+          [E5, G3, 0.24], [D5, 0, 0.24], [D5, G3, 0.24], [E5, 0, 0.24], [D5, G3, 0.48], [G5, G3, 0.55]
+        ];
+
+        let t = ctx.currentTime + 0.05;
+        notes.forEach(([freq, bass, dur]) => {
+          // Melody bell
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+
+          // Warm bass accompaniment
+          if (bass > 0) {
+            const bOsc = ctx.createOscillator();
+            const bGain = ctx.createGain();
+            bOsc.type = 'sine';
+            bOsc.frequency.setValueAtTime(bass, t);
+            bGain.gain.setValueAtTime(0.001, t);
+            bGain.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+            bGain.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.4);
+            bOsc.connect(bGain);
+            bGain.connect(ctx.destination);
+            bOsc.start(t);
+            bOsc.stop(t + dur * 1.4 + 0.02);
+          }
+          t += dur + 0.03;
+        });
+      } catch (e) {
+        console.warn('Web Audio melody skipped:', e);
+      }
+    }
+
+    // ==========================================
+    // 5. CLONED SANTA VOICE ENGINE (INSTANT SYNC)
+    // ==========================================
+    function isSongPrompt(text) {
+      return /\b(sing|song|jingle bells|deck the halls|carol|melody|lyrics)\b/i.test(text || '');
+    }
+
+    let ttsAbortController = null;
+
+    async function speakWithClonedSantaVoice(text, _unused = null, playMelody = false) {
+      if (!state.voiceEnabled || !text) return;
+
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
+      if (ttsAbortController) {
+        ttsAbortController.abort();
+        ttsAbortController = null;
+      }
+      window.speechSynthesis.cancel();
+      avatarRing.classList.add('speaking');
+
+      if (playMelody) {
+        playJingleBellsMelody();
+      }
+
+      ttsAbortController = new AbortController();
+      try {
+        const res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ttsAbortController.signal,
+          body: JSON.stringify({ text })
+        });
+
+        if (res.status === 200) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          currentAudio = new Audio(url);
+          currentAudio.onended = () => {
+            avatarRing.classList.remove('speaking');
+            URL.revokeObjectURL(url);
+          };
+          currentAudio.onerror = () => {
+            avatarRing.classList.remove('speaking');
+            URL.revokeObjectURL(url);
+          };
+          await currentAudio.play();
+          return;
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          avatarRing.classList.remove('speaking');
+          return;
+        }
+        console.warn('Cloned TTS fetch failed:', err);
+      } finally {
+        ttsAbortController = null;
+      }
+
+      // Fallback only if Fish Audio returned 204 (no key/voice/credits) or errored
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.pitch = 0.72;
+        utterance.rate = 0.95;
+        utterance.onend = () => avatarRing.classList.remove('speaking');
+        utterance.onerror = () => avatarRing.classList.remove('speaking');
+        window.speechSynthesis.speak(utterance);
+      } else {
+        avatarRing.classList.remove('speaking');
+      }
+    }
+
+    // ==========================================
+    // 11. REDEMPTION TRIALS & ELF GRIEVANCES
+    // ==========================================
+    const redeemBtn = document.getElementById('redeem-btn');
+    const elfBanner = document.getElementById('elf-grievance-banner');
+    const elfText = document.getElementById('elf-grievance-text');
+    const redemptionBanner = document.getElementById('redemption-banner');
+    const redemptionText = document.getElementById('redemption-challenge-text');
+
+    const REDEMPTION_CHALLENGES = [
+      {
+        title: "The Reindeer Ego Rescue",
+        prompt: "Rudolph is sulking about his glowing red nose. Give him a genuinely creative, hilarious compliment right now to earn +20% Nice Score!"
+      },
+      {
+        title: "The Midnight Cookie Alibi",
+        prompt: "Three gingerbread men went missing from my kitchen. Give me your funniest, most dramatic courtroom alibi to clear your name!"
+      },
+      {
+        title: "The Elf Pep-Talk",
+        prompt: "The toy-shop elves are exhausted. Deliver a 2-sentence motivational speech worthy of a championship locker room!"
+      },
+      {
+        title: "The 2-Line Carol Freestyle",
+        prompt: "Write a 2-line rhyming Christmas rap or poem mentioning Santa, Wi-Fi, or late-night coding!"
+      },
+      {
+        title: "The Selfless Sacrifice",
+        prompt: "Prove you aren't greedy: tell me one thing you'd give up or share with a friend this holiday season!"
+      }
+    ];
+
+    function startRedemptionChallenge() {
+      const pick = REDEMPTION_CHALLENGES[Math.floor(Math.random() * REDEMPTION_CHALLENGES.length)];
+      state.activeChallenge = pick;
+      if (redemptionText && redemptionBanner) {
+        redemptionText.innerHTML = `<strong>${pick.title}:</strong> ${pick.prompt}`;
+        redemptionBanner.style.display = 'block';
+      }
+      userInput.placeholder = `Complete "${pick.title}" to earn Nice points...`;
+      userInput.focus();
+      addMessage('santa', `⚖️ Redemption Trial Unlocked — ${pick.title}! ${pick.prompt}`, true);
+    }
+
+    if (redeemBtn) {
+      redeemBtn.addEventListener('click', startRedemptionChallenge);
+    }
+
+    const cancelRedeemBtn = document.getElementById('cancel-redemption-btn');
+    if (cancelRedeemBtn) {
+      cancelRedeemBtn.addEventListener('click', () => {
+        state.activeChallenge = null;
+        if (redemptionBanner) redemptionBanner.style.display = 'none';
+        userInput.placeholder = 'Ask Santa anything...';
+        addMessage('santa', 'Forfeited the trial? Bold move—the coal department thanks you for your loyalty.', true);
+      });
+    }
+
+    // ==========================================
+    // 6. WISH LIST & NICE METER TOOLS
+    // ==========================================
+    function extractWishlistItems(text) {
+      // Ignore action requests like "I want to hear..." or "I want you to..."
+      if (/\bi\s+want\s+(?:to|you\s+to)\b/i.test(text)) return [];
+
+      const patterns = [
+        /(?:add|put)\s+(.+?)\s+(?:to|on)\s+(?:my\s+)?wish\s*list/i,
+        /(?:i would like|i'd like|wish for|bring me|i want)\s+(?:a\s+|an\s+|some\s+)?(.+?)(?:for christmas|[.!?]|$)/i
+      ];
+
+      for (const regex of patterns) {
+        const match = text.match(regex);
+        if (match && match[1]) {
+          const rawItems = match[1]
+            .split(/,| and /i)
+            .map(item => item.trim().replace(/^(a|an|some)\s+/i, ''))
+            .filter(item => item.length > 1 && item.length < 45 && !/^to\s+/i.test(item));
+
+          rawItems.forEach(item => {
+            const formatted = item.charAt(0).toUpperCase() + item.slice(1);
+            if (!state.wishlist.includes(formatted)) {
+              state.wishlist.push(formatted);
+            }
+          });
+
+          if (rawItems.length > 0) {
+            saveAndRenderWishlist();
+            return rawItems;
+          }
+        }
+      }
+      return [];
+    }
+
+    function saveAndRenderWishlist() {
+      renderWishlist();
+      syncStateToFirestore();
+    }
+
+    function renderWishlist() {
+      wishCountEl.textContent = state.wishlist.length;
+      if (state.wishlist.length === 0) {
+        wishlistUl.innerHTML = `<div class="empty-wish">Tell Santa what you want for Christmas to add it here!</div>`;
+        return;
+      }
+      wishlistUl.innerHTML = '';
+      state.wishlist.forEach((item, index) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>🎄 ${escapeHtml(item)}</span><button type="button" title="Remove" onclick="removeWishItem(${index})">✕</button>`;
+        wishlistUl.appendChild(li);
+      });
+    }
+
+    window.removeWishItem = function (index) {
+      state.wishlist.splice(index, 1);
+      saveAndRenderWishlist();
+    };
+
+    function evaluateSentimentForNiceMeter(text) {
+      const lower = text.toLowerCase();
+      const niceWords = ['please', 'thank', 'help', 'kind', 'share', 'love', 'good', 'cookie', 'milk', 'friend', 'family', 'rudolph'];
+      const naughtyWords = ['coal', 'hate', 'mean', 'steal', 'lie', 'naughty', 'fight', 'rude'];
+      let delta = 0;
+      niceWords.forEach(w => { if (lower.includes(w)) delta += 4; });
+      naughtyWords.forEach(w => { if (lower.includes(w)) delta -= 8; });
+      if (delta !== 0) updateNiceMeter(delta, true);
+    }
+
+    function getRandomConfessionQuestion() {
+      return CONFESSION_QUESTIONS[Math.floor(Math.random() * CONFESSION_QUESTIONS.length)];
+    }
+
+    function updateNiceMeter(delta, shouldSync = true) {
+      state.niceScore = Math.max(5, Math.min(100, state.niceScore + delta));
+      niceBar.style.width = `${state.niceScore}%`;
+      if (state.niceScore >= 70) {
+        niceScoreText.textContent = `${state.niceScore}% Nice 🌟`;
+        niceScoreText.style.color = '#80ed99';
+      } else if (state.niceScore >= 40) {
+        niceScoreText.textContent = `${state.niceScore}% Borderline 🤔`;
+        niceScoreText.style.color = '#ffd166';
+      } else {
+        niceScoreText.textContent = `${state.niceScore}% Coal Alert! 🪨`;
+        niceScoreText.style.color = '#ff758f';
+      }
+      if (shouldSync) syncStateToFirestore();
+    }
+
+    function updateChristmasCountdown() {
+      const now = new Date();
+      let year = now.getFullYear();
+      let christmas = new Date(year, 11, 25, 0, 0, 0);
+
+      if (now > christmas) {
+        year += 1;
+        christmas = new Date(year, 11, 25, 0, 0, 0);
+      }
+
+      const diff = Math.max(0, christmas - now);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      const decStart = new Date(year, 11, 1, 0, 0, 0);
+      const totalRunway = Math.max(1, christmas - decStart);
+      const elapsed = Math.max(0, Math.min(totalRunway, now - decStart));
+      const pct = Math.min(99, Math.max(5, Math.round((elapsed / totalRunway) * 100)));
+
+      const headingEl = document.getElementById('cd-heading');
+      const pctEl = document.getElementById('sleigh-pct');
+      const fillEl = document.getElementById('sleigh-fill');
+      const iconEl = document.getElementById('sleigh-icon');
+
+      if (headingEl) headingEl.textContent = `🎄 Christmas ${year}`;
+      const dEl = document.getElementById('cd-days');
+      const hEl = document.getElementById('cd-hours');
+      const mEl = document.getElementById('cd-mins');
+      const sEl = document.getElementById('cd-secs');
+
+      if (dEl) dEl.textContent = String(days).padStart(2, '0');
+      if (hEl) hEl.textContent = String(hours).padStart(2, '0');
+      if (mEl) mEl.textContent = String(mins).padStart(2, '0');
+      if (sEl) sEl.textContent = String(secs).padStart(2, '0');
+
+      if (pctEl) pctEl.textContent = `${pct}% Ready`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (iconEl) iconEl.style.left = `${Math.min(95, Math.max(6, pct))}%`;
+    }
+
+    updateChristmasCountdown();
+    setInterval(updateChristmasCountdown, 1000);
+
+    // ==========================================
+    // 7. UNIFIED CHAT HANDLER (DIALOGFLOW + FULL Q&A)
+    // ==========================================
+    async function generateSantaResponse(userText) {
+      const addedItems = extractWishlistItems(userText);
+      evaluateSentimentForNiceMeter(userText);
+      // Trigger Elf Union Grievance if wishlist gets big, score drops low, or every 4th turn
+      if (addedItems.length > 0 && state.wishlist.length >= 3) {
+        triggerElfGrievance(`Elf #77 saw ${state.wishlist.length} gifts on your list and just filed an overtime grievance!`);
+      } else if (state.niceScore < 55 && !state.activeChallenge && state.turnCount % 2 === 0) {
+        triggerElfGrievance("Naughty Alert! Elves are loading extra coal into your sleigh compartment—click ⚖️ Redeem to fight back!");
+      } else if (state.turnCount % 4 === 0) {
+        triggerElfGrievance();
+      }
+
+      const wasConfessing = state.confessionMode;
+      if (wasConfessing) {
+        if (!looksLikeConfession(userText)) {
+          updateNiceMeter(-5, true);
+          return {
+            reply: "Dodging the confession booth with random chatter? That's -5% Nice Score! Confess what you actually did first.",
+            audioBase64: null
+          };
+        }
+
+        const penalty = computeConfessionPenalty(userText);
+        updateNiceMeter(-penalty, true);
+
+        state.confessionRequired = false;
+        state.confessionMode = false;
+        confessionBtn.classList.remove('active');
+        confessionBtn.textContent = '🕯️ Confession';
+        userInput.placeholder = 'Ask Santa anything...';
+        modeIndicator.textContent = `Mode: Confession Logged (-${penalty}% Nice) • Normal Chat Unlocked`;
+      }
+
+      // 1. If a Redemption Challenge is active, judge the user's attempt
+      if (state.activeChallenge) {
+        const currentChallenge = state.activeChallenge;
+        state.activeChallenge = null;
+        redemptionBanner.style.display = 'none';
+        userInput.placeholder = 'Ask Santa anything...';
+
+        try {
+          const res = await fetch('/api/judge-redemption', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              challengePrompt: currentChallenge.prompt,
+              userAttempt: userText,
+              currentScore: state.niceScore
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.verdict) {
+            updateNiceMeter(data.scoreDelta, true);
+            if (data.passed) playJingleBellsMelody();
+            const badge = data.passed ? `✅ PASSED (+${data.scoreDelta}%)` : `❌ FAILED (${data.scoreDelta}%)`;
+            return {
+              reply: `${badge} — ${data.verdict}`,
+              audioBase64: data.audioBase64 || null
+            };
+          }
+        } catch (err) {
+          console.warn('Redemption judge error:', err);
+        }
+      }
+
+      state.turnCount += 1;
+
+      const wishCmdReply = handleWishlistCommand(userText);
+      if (wishCmdReply) {
+        return { reply: wishCmdReply, audioBase64: null };
+      }
+
+      if (addedItems.length > 0) {
+        const wishQuips = [
+          `Ho ho ho! I've added ${addedItems.join(' and ')} to your Wish List—though the elves just sighed loudly and asked for overtime pay!`,
+          `Noted! ${addedItems.join(' and ')} is on the parchment. Just leave extra chocolate chip cookies out if you actually expect delivery!`,
+          `Added ${addedItems.join(' and ')}! If it doesn't fit down the chimney, I'm leaving it on your roof.`
+        ];
+        return {
+          reply: wishQuips[Math.floor(Math.random() * wishQuips.length)],
+          audioBase64: null
+        };
+      }
+
+      if (userText.toLowerCase().includes('nice list') || userText.toLowerCase().includes('roast')) {
+        const verdict = state.niceScore >= 70
+          ? `You're at ${state.niceScore}% Nice! Practically a saint—though I did see you skip leg day and ignore three emails.`
+          : state.niceScore >= 40
+            ? `You're sitting at ${state.niceScore}% Borderline. One more sarcastic remark and you're getting artisanal organic coal!`
+            : `Oof, ${state.niceScore}%! At this rate, even the reindeer are judging you. Better start baking cookies immediately!`;
+        return {
+          reply: verdict,
+          audioBase64: null
+        };
+      }
+
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: userText,
+            sessionId: state.sessionId,
+            history: state.history,
+            voiceEnabled: state.voiceEnabled,
+            confessionMode: wasConfessing
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          modeIndicator.textContent = `Active Brain: ${data.source}`;
+          return { reply: data.reply, audioBase64: data.audioBase64 || null };
+        }
+      } catch (err) {
+        console.warn('Server unreachable:', err);
+        modeIndicator.textContent = 'Mode: Offline Fallback';
+      }
+
+      return {
+        reply: "Ho ho ho! Make sure your Node server is running with `npm start`!",
+        audioBase64: null
+      };
+    }
+
+    function triggerElfGrievance(customMessage = null) {
+      if (!elfBanner || !elfText) return;
+      const defaultGrievances = [
+        "Elf #402 says gift lists of 10 items require triple candy-cane overtime!",
+        "The wrapping department ran out of tape and is blaming Rudolph.",
+        "Elf #19 is demanding hazard pay for handling your Wish List."
+      ];
+      elfText.textContent = customMessage || defaultGrievances[Math.floor(Math.random() * defaultGrievances.length)];
+      elfBanner.style.display = 'flex';
+    }
+
+    document.getElementById('elf-dismiss-btn')?.addEventListener('click', () => {
+      if (elfBanner) elfBanner.style.display = 'none';
+    });
+
+    document.getElementById('elf-bribe-btn')?.addEventListener('click', () => {
+      if (elfBanner) elfBanner.style.display = 'none';
+      updateNiceMeter(3, true);
+    });
+
+    const confessionBtn = document.getElementById('confession-btn');
+    confessionBtn.classList.add('active');
+    confessionBtn.textContent = '🕯️ Confession Required';
+    userInput.placeholder = 'Mandatory confession: admit your sins to Santa...';
+    modeIndicator.textContent = 'Mode: Compulsory Confession Booth (Confess first!)';
+
+    confessionBtn.addEventListener('click', () => {
+      if (state.confessionRequired) {
+        const q = getRandomConfessionQuestion();
+        addMessage(
+          'santa',
+          `Nice try—you can't leave the Confession Booth yet! Answer this first: ${q}`,
+          true,
+          null,
+          true
+        );
+        userInput.focus();
+        return;
+      }
+
+      state.confessionMode = !state.confessionMode;
+      confessionBtn.classList.toggle('active', state.confessionMode);
+      confessionBtn.textContent = state.confessionMode ? '🕯️ Confessing: On' : '🕯️ Confession';
+      userInput.placeholder = state.confessionMode
+        ? 'Confess your sins to Santa...'
+        : 'Ask Santa anything...';
+      modeIndicator.textContent = state.confessionMode
+        ? 'Mode: North Pole Confession Booth'
+        : 'Mode: Dialogflow Small Talk + Full AI Q&A';
+
+      if (state.confessionMode) {
+        addMessage('santa', getRandomConfessionQuestion(), true, null, true);
+        userInput.focus();
+      }
+    });
+
+    // ==========================================
+    // 8. UI MESSAGING & VOICE INPUT
+    // ==========================================
+
+    function looksLikeConfession(text) {
+      const cleaned = text.trim();
+      // Reject obvious non-confessions like pure math ("4+4"), greetings ("hi"), or gift requests
+      if (/^[\d\s+\-*/=.?]+$/.test(cleaned)) return false;
+      if (/^(hi|hello|hey|yo|sup|ok|yes|no|why|what|how|add\b)/i.test(cleaned) && cleaned.split(/\s+/).length <= 3) {
+        return false;
+      }
+      // Accept any genuine sentence/statement admitting something (2+ words)
+      return cleaned.split(/\s+/).length >= 2;
+    }
+
+    function computeConfessionPenalty(text) {
+      const lower = text.toLowerCase();
+      let penalty = 8; // Base drop for any confession
+      if (/\b(lied|lie|stole|steal|cheated|cheat|broke|break|hid|hide|killed|hurt|mean|rude)\b/.test(lower)) {
+        penalty += 6;
+      }
+      if (/\b(all day|twice|three|multiple|secretly|again|never told|homework|exam|money|food|cookie)\b/.test(lower)) {
+        penalty += 4;
+      }
+      return Math.min(22, penalty);
+    }
+
+    function addMessage(sender, text, autoSpeak = true, preloadedAudioBase64 = null, shouldSync = true) {
+      state.history.push({ role: sender, text, timestamp: Date.now() });
+      if (shouldSync) syncStateToFirestore();
+
+      const div = document.createElement('div');
+      div.className = `message ${sender}`;
+
+      if (sender === 'santa') {
+        const safeText = escapeHtml(text);
+        div.innerHTML = `
+          <div class="sender-row">
+            <span class="sender-tag">🎅 Santa Claus</span>
+            <button class="replay-btn" title="Listen again">🔊 Play</button>
+          </div>
+          <div>${safeText}</div>
+        `;
+        div.querySelector('.replay-btn').addEventListener('click', () =>
+          speakWithClonedSantaVoice(text, preloadedAudioBase64)
+        );
+        if (autoSpeak) speakWithClonedSantaVoice(text, preloadedAudioBase64);
+      } else {
+        div.textContent = text;
+      }
+
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      const p = document.createElement('p');
+      p.textContent = str;
+      return p.innerHTML;
+    }
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      const songRequested = isSongPrompt(text);
+      userInput.value = '';
+      addMessage('user', text);
+
+      const funnyStatuses = [
+        "🎅 Santa is consulting the elves (they're on a hot cocoa break)...",
+        "🦌 Rudolph is double-checking the math with his hooves...",
+        "📜 Unrolling the 4-mile-long Naughty & Nice parchment...",
+        "🍪 Santa is wiping cookie crumbs off the microphone..."
+      ];
+      typingEl.textContent = funnyStatuses[Math.floor(Math.random() * funnyStatuses.length)];
+      typingEl.style.display = 'block';
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      try {
+        const { reply, audioBase64 } = await generateSantaResponse(text);
+        addMessage('santa', reply, false, audioBase64, true);
+        speakWithClonedSantaVoice(reply, audioBase64, songRequested);
+      } catch (err) {
+        console.error('Chat error:', err);
+        addMessage('santa', 'Ho ho ho! The elves tripped over a cable—try asking again!', false, null, true);
+      } finally {
+        typingEl.style.display = 'none';
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+    });
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        userInput.value = chip.dataset.prompt;
+        chatForm.dispatchEvent(new Event('submit'));
+      });
+    });
+
+    voiceToggle.addEventListener('click', () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      voiceToggle.textContent = state.voiceEnabled ? '🔊 Santa Voice: On' : '🔇 Santa Voice: Off';
+      voiceToggle.classList.toggle('active', state.voiceEnabled);
+      if (!state.voiceEnabled) {
+        if (currentAudio) currentAudio.pause();
+        window.speechSynthesis.cancel();
+        avatarRing.classList.remove('speaking');
+      }
+    });
+
+    document.getElementById('clear-chat').addEventListener('click', () => {
+      messagesEl.innerHTML = '';
+      state.history = [];
+      addMessage('santa', 'Ho ho ho! Evidence shredded! Even the Naughty List elves saw nothing. What is next?', true, null, true);
+    });
+
+    // ==========================================
+    // 9. ROBUST MICROPHONE SPEECH-TO-TEXT
+    // ==========================================
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingFallback = false;
+
+    async function startFallbackRecorder() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          micBtn.classList.remove('listening');
+          micBtn.textContent = '🎤';
+          userInput.placeholder = 'Transcribing your voice...';
+
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            const base64 = reader.result.split(',')[1];
+            try {
+              const res = await fetch('/api/transcribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ audioBase64: base64, mimeType: blob.type })
+              });
+              const data = await res.json();
+              userInput.placeholder = 'Ask Santa anything...';
+              if (data.transcript) {
+                userInput.value = data.transcript;
+                chatForm.dispatchEvent(new Event('submit'));
+              } else {
+                alert('Could not hear clearly—please speak closer to the mic and try again!');
+              }
+            } catch (err) {
+              userInput.placeholder = 'Ask Santa anything...';
+              alert('Voice transcription failed: ' + err.message);
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start();
+        isRecordingFallback = true;
+        micBtn.classList.add('listening');
+        micBtn.textContent = '⏹️';
+        userInput.placeholder = 'Listening... Click ⏹️ when done speaking';
+      } catch (err) {
+        micBtn.classList.remove('listening');
+        alert('Microphone blocked! Allow Microphone access for localhost:3000 in your browser address bar.');
+      }
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let useFallbackMic = !SpeechRecognition;
+
+    if (SpeechRecognition && !useFallbackMic) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      let isListening = false;
+
+      micBtn.addEventListener('click', () => {
+        if (useFallbackMic) {
+          if (isRecordingFallback && mediaRecorder) {
+            isRecordingFallback = false;
+            mediaRecorder.stop();
+          } else {
+            startFallbackRecorder();
+          }
+          return;
+        }
+
+        if (isListening) {
+          recognition.stop();
+          return;
+        }
+
+        try {
+          isListening = true;
+          micBtn.classList.add('listening');
+          userInput.placeholder = 'Listening... Speak now!';
+          recognition.start();
+        } catch (e) {
+          isListening = false;
+          micBtn.classList.remove('listening');
+        }
+      });
+
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results)
+          .map(r => r[0].transcript)
+          .join('');
+        userInput.value = transcript;
+        if (event.results[0].isFinal) {
+          isListening = false;
+          micBtn.classList.remove('listening');
+          userInput.placeholder = 'Ask Santa anything...';
+          chatForm.dispatchEvent(new Event('submit'));
+        }
+      };
+
+      recognition.onerror = (event) => {
+        isListening = false;
+        micBtn.classList.remove('listening');
+        userInput.placeholder = 'Ask Santa anything...';
+        if (event.error === 'network' || event.error === 'service-not-allowed') {
+          useFallbackMic = true;
+          startFallbackRecorder();
+        } else if (event.error === 'not-allowed') {
+          alert('Microphone permission denied! Please allow Microphone access in your browser address bar.');
+        }
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove('listening');
+        if (!isRecordingFallback) userInput.placeholder = 'Ask Santa anything...';
+      };
+    } else {
+      micBtn.addEventListener('click', () => {
+        if (isRecordingFallback && mediaRecorder) {
+          isRecordingFallback = false;
+          mediaRecorder.stop();
+        } else {
+          startFallbackRecorder();
+        }
+      });
+    }
+
+    function handleWishlistCommand(text) {
+      if (/^(?:clear|reset|empty)\s+(?:my\s+)?wish\s*list$/i.test(text.trim())) {
+        state.wishlist = [];
+        saveAndRenderWishlist();
+        return "Wiped your Wish List clean! Starting from scratch—try not to get greedy this time.";
+      }
+
+      const removeMatch = text.match(/(?:remove|delete|drop)\s+(.+?)\s+(?:from|off)\s+(?:my\s+)?wish\s*list/i);
+      if (removeMatch && removeMatch[1]) {
+        const target = removeMatch[1].trim().toLowerCase();
+        const before = state.wishlist.length;
+        state.wishlist = state.wishlist.filter(item => !item.toLowerCase().includes(target));
+        if (state.wishlist.length < before) {
+          saveAndRenderWishlist();
+          return `Poof! Removed "${removeMatch[1].trim()}" from your Wish List. Less work for the elves!`;
+        }
+        return `Couldn't spot "${removeMatch[1].trim()}" on your Wish List—check your spelling or speak up!`;
+      }
+      return null;
+    }
+
+    let webcamStream = null;
+    const faceModal = document.getElementById('face-modal');
+    const webcamVideo = document.getElementById('webcam-video');
+    const webcamCanvas = document.getElementById('webcam-canvas');
+
+    function stopWebcam() {
+      if (webcamStream) {
+        webcamStream.getTracks().forEach(t => t.stop());
+        webcamStream = null;
+      }
+      faceModal.style.display = 'none';
+    }
+
+    document.getElementById('scan-face-btn').addEventListener('click', async () => {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          addMessage('santa', "Your browser blocked camera APIs on this page—try opening it on http://localhost:3000!", true);
+          return;
+        }
+
+        // Request initial permission/stream, then prefer DroidCam if listed
+        let stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const droidCam = devices.find(
+          d => d.kind === 'videoinput' && /droidcam/i.test(d.label)
+        );
+
+        if (droidCam && stream.getVideoTracks()[0]?.getSettings()?.deviceId !== droidCam.deviceId) {
+          stream.getTracks().forEach(t => t.stop());
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: { exact: droidCam.deviceId } },
+            audio: false
+          });
+        }
+
+        webcamStream = stream;
+        webcamVideo.srcObject = webcamStream;
+        await webcamVideo.play();
+        faceModal.style.display = 'flex';
+      } catch (err) {
+        console.error('Webcam/DroidCam error:', err);
+        addMessage(
+          'santa',
+          `Couldn't open DroidCam (${err.name || 'Camera Error'}). Make sure the DroidCam client is connected and Chrome has camera permission for localhost:3000!`,
+          true
+        );
+      }
+    });
+
+    document.getElementById('close-scan-btn').addEventListener('click', stopWebcam);
+
+    document.getElementById('capture-scan-btn').addEventListener('click', async () => {
+      if (!webcamVideo.videoWidth) return;
+      webcamCanvas.width = webcamVideo.videoWidth;
+      webcamCanvas.height = webcamVideo.videoHeight;
+      webcamCanvas.getContext('2d').drawImage(webcamVideo, 0, 0);
+      const dataUrl = webcamCanvas.toDataURL('image/jpeg', 0.75);
+      const base64 = dataUrl.split(',')[1];
+      stopWebcam();
+
+      addMessage('user', '📷 [Scanned my face for Naughty/Nice check]');
+      typingEl.textContent = '🎅 Santa is squinting at your webcam feed...';
+      typingEl.style.display = 'block';
+
+      try {
+        const res = await fetch('/api/scan-face', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: base64,
+            mimeType: 'image/jpeg',
+            currentScore: state.niceScore
+          })
+        });
+        const data = await res.json();
+        typingEl.style.display = 'none';
+        if (res.ok && data.verdict) {
+          if (data.scoreDelta) updateNiceMeter(data.scoreDelta, true);
+          const sign = data.scoreDelta > 0 ? `+${data.scoreDelta}` : `${data.scoreDelta}`;
+          addMessage('santa', `${data.verdict} (${sign}% Nice Score)`, true, data.audioBase64 || null, true);
+        } else {
+          addMessage('santa', "My camera lens frosted over—try scanning again!", true);
+        }
+      } catch (err) {
+        typingEl.style.display = 'none';
+        addMessage('santa', "Even the North Pole optics couldn't process that angle—try again!", true);
+      }
+    });
+
+    
+
+    // ==========================================
+    // 10. REALISTIC MULTI-LAYER SNOWFALL ENGINE
+    // ==========================================
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let snowflakes = [];
+    let windTime = 0;
+    let lastFrameTime = performance.now();
+
+    // Pre-render soft radial bokeh snowflake sprites for high-FPS performance
+    function createSnowSprite(radius, opacity) {
+      const size = Math.ceil(radius * 4);
+      const offscreen = document.createElement('canvas');
+      offscreen.width = size;
+      offscreen.height = size;
+      const oCtx = offscreen.getContext('2d');
+      const center = size / 2;
+
+      const grad = oCtx.createRadialGradient(center, center, 0, center, center, center);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${opacity})`);
+      grad.addColorStop(0.45, `rgba(235, 246, 255, ${opacity * 0.75})`);
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+      oCtx.fillStyle = grad;
+      oCtx.fillRect(0, 0, size, size);
+      return offscreen;
+    }
+
+    const LAYER_SPRITES = [
+      createSnowSprite(1.3, 0.35), // Far background dust
+      createSnowSprite(2.4, 0.62), // Midground snow
+      createSnowSprite(4.2, 0.85)  // Close foreground bokeh flakes
+    ];
+
+    function spawnFlake(randomY = false) {
+      // Weighted distribution: mostly distant flakes, fewer large foreground flakes
+      const roll = Math.random();
+      const layer = roll < 0.55 ? 0 : roll < 0.88 ? 1 : 2;
+
+      const baseSpeed = layer === 0 ? 0.35 : layer === 1 ? 0.85 : 1.55;
+      const scale = (layer === 0 ? 0.65 : layer === 1 ? 0.85 : 1.0) * (0.75 + Math.random() * 0.55);
+
+      return {
+        layer,
+        x: Math.random() * (width + 120) - 60,
+        y: randomY ? Math.random() * height : -20 - Math.random() * 40,
+        scale,
+        speedY: baseSpeed * (0.8 + Math.random() * 0.45),
+        swayAmp: (layer + 1) * (0.45 + Math.random() * 0.65),
+        swayFreq: 0.008 + Math.random() * 0.014,
+        phase: Math.random() * Math.PI * 2
+      };
+    }
+
+    function initSnowflakes() {
+      const targetCount = Math.min(180, Math.max(95, Math.floor((width * height) / 11000)));
+      snowflakes = Array.from({ length: targetCount }, () => spawnFlake(true));
+    }
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (snowflakes.length === 0) initSnowflakes();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function animateSnow(now) {
+      const dt = Math.min((now - lastFrameTime) / 16.667, 2.5);
+      lastFrameTime = now;
+      windTime += 0.006 * dt;
+
+      // Gentle breathing wind gust across the night sky
+      const globalWind = Math.sin(windTime) * 0.45 + Math.sin(windTime * 2.3) * 0.2;
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < snowflakes.length; i++) {
+        const f = snowflakes[i];
+        f.phase += f.swayFreq * dt;
+
+        f.y += f.speedY * dt;
+        f.x += (Math.sin(f.phase) * f.swayAmp + globalWind * (f.layer * 0.45 + 0.35)) * dt;
+
+        // Wrap horizontally seamlessly
+        if (f.x > width + 30) f.x = -30;
+        else if (f.x < -30) f.x = width + 30;
+
+        // Respawn at top when reaching bottom
+        if (f.y > height + 25) {
+          snowflakes[i] = spawnFlake(false);
+          continue;
+        }
+
+        const sprite = LAYER_SPRITES[f.layer];
+        const drawSize = sprite.width * f.scale;
+        ctx.drawImage(sprite, f.x - drawSize * 0.5, f.y - drawSize * 0.5, drawSize, drawSize);
+      }
+
+      requestAnimationFrame(animateSnow);
+    }
+
+    requestAnimationFrame(animateSnow);
+    init();
+  </script>
+</body>
+</html>

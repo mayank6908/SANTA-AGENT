@@ -1,0 +1,15 @@
+{
+  "name": "santa-full-voice-agent",
+  "version": "2.0.0",
+  "description": "Full-fledged North Pole Santa Claus AI Agent with Dialogflow, Gemini/OpenAI Fallback, and Cloned Voice TTS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google-cloud/dialogflow": "^6.1.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.2"
+  }
+}
