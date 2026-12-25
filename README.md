@@ -8,7 +8,7 @@
 
 ## 🌐 Live Demo
 
-Web Link - [Visit Santa's Catalogue](https://ai-santa-agent.onrender.com/)
+Web Link - [Visit AI Santa Agent](https://ai-santa-agent.onrender.com/)
 
 
 ## Setup Steps
